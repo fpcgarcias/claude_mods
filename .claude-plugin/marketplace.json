@@ -1,0 +1,7 @@
+{
+  "name": "meus-mods",
+  "owner": { "name": "Felipe" },
+  "plugins": [
+    { "name": "mare", "source": "./plugins/mare", "description": "Régua abaixo do prompt: repositório, branch, modelo, contexto e janelas de 5h e semanal" }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "mare",
+  "version": "0.1.0",
+  "description": "Régua de maré abaixo do prompt: repositório, branch, modelo, contexto e janelas de 5h e semanal, com cor e movimento perto dos limites",
+  "types": "./types/index.d.ts"
+}
