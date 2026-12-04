@@ -11,10 +11,11 @@ const stubSession = (on: any) => {
   on('clock.every', () => ({ value: {} }))
   on('session.root', () => ({ value: 'C:\\Github\\GestaoTickets' }))
   on('session.model', () => ({ value: 'claude-opus-5-5' }))
-  on('vcs.detect', () => ({
+  // Devolve o próprio path pedido: vale em Windows e em macOS.
+  on('vcs.detect', (_: unknown, e: any) => ({
     vcs: 'git',
-    root: 'C:\\Github\\GestaoTickets',
-    mainRoot: 'C:\\Github\\GestaoTickets',
+    root: e.path,
+    mainRoot: e.path,
     revision: 'abc',
     branch: 'main',
     defaultBranch: 'main',
@@ -36,19 +37,39 @@ const stubSession = (on: any) => {
   })
 }
 
-test('a régua fica entre o prompt e a linha do auto mode', async ($, on) => {
+const STATUS = {
+  plugin: 'mare',
+  component: 'StatusLine',
+  props: { text: null, isManaged: false, isWorking: false, maxRows: 5, columns: 160 },
+} as const
+
+test('terminal: a régua fica no status line, acima da linha do auto mode', async ($, on) => {
   stubSession(on)
   await $.session.start({ cwd: 'C:\\Github\\GestaoTickets', surface: 'terminal', isInteractive: true })
   for (let i = 0; i < 50; i++) await Promise.resolve()
 
-  for (const surface of ['terminal', 'desktop'] as const) {
-    const ui = await $.ui.mount({ ...HINT, surface })
-    const engine = await ui.find({ type: 'Text', text: /auto mode on/ })
-    expect(engine?.text).toBe('auto mode on')
-    const client = await ui.find({ type: 'Client' } as any)
-    expect(client).toBeTruthy()
-    await ui.unmount()
-  }
+  const status = await $.ui.mount({ ...STATUS, surface: 'terminal' })
+  expect((await status.find({ type: 'Text', text: 'GestaoTickets' }))?.text).toBe('GestaoTickets')
+  expect(await status.find({ type: 'Text', text: /42%/ })).toBeTruthy()
+  expect(await status.find({ type: 'Text', text: /Renova em/ })).toBeTruthy()
+  await status.unmount()
+
+  // A linha de dica fica só com o engine: nada de régua duplicada.
+  const hint = await $.ui.mount({ ...HINT, surface: 'terminal' })
+  expect((await hint.find({ type: 'Text', text: /auto mode on/ }))?.text).toBe('auto mode on')
+  expect(await hint.find({ type: 'Client' } as any)).toBeFalsy()
+  await hint.unmount()
+})
+
+test('desktop: a régua animada continua na linha de dica', async ($, on) => {
+  stubSession(on)
+  await $.session.start({ cwd: 'C:\\Github\\GestaoTickets', surface: 'desktop', isInteractive: true })
+  for (let i = 0; i < 50; i++) await Promise.resolve()
+
+  const ui = await $.ui.mount({ ...HINT, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /auto mode on/ }))?.text).toBe('auto mode on')
+  expect(await ui.find({ type: 'Client' } as any)).toBeTruthy()
+  await ui.unmount()
 })
 
 test('sem leitura ainda, só a linha do engine', async ($, on) => {
